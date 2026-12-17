@@ -19,13 +19,79 @@ Click the image to watch the demo on YouTube.
 | --- | --- |
 | File checks in the browser on every keystroke, with no network call | No file picker or `SKILL.md` download; you paste text or a GitHub URL |
 | AI review through the n8n workflow: four scores, a grade, findings, `@workflow` candidates, a fixed `SKILL.md` and a diff | Grades come from a model and can vary a little between runs |
-| GitHub URL import (public `github.com` and `raw.githubusercontent.com` files only) | No per-user rate limit in code. Cloudflare's free rate limiting rule is the plan; see [Limits](#limits-of-the-security-model) |
+| GitHub URL import (public `github.com` and `raw.githubusercontent.com` files only) | No per-user rate limit in code yet. Cloudflare's free rate limiting rule is the plan |
 | Four built-in examples with saved reviews, which work even when the backend is off | The checks are not yet inside n8n's own skill import screen; this is a standalone prototype |
 | Server-side proxy on Cloudflare Pages Functions and in a local Docker image, with the same rules | The Docker image has not been tested on every OS; only the Node server and Workers runtime were tested |
 | 26 automated tests, all passing | Tests never call the live n8n workflow or a model |
 | Header Auth is wired into the proxy and set in the workflow | The n8n credential must be attached and the workflow published before launch |
 
 If the backend is down or not configured, the page says "Local-only mode". File checks and the examples still work.
+
+## Run it locally
+
+You can run Ducking Debug on your own machine in about five minutes. File checks and the four examples work straight away. AI reviews need your own n8n workflow, set up in step 3.
+
+### 1. Get the code
+
+```sh
+git clone https://github.com/liamchampton/ducking-debug.git
+cd ducking-debug/docker
+cp .env.example .env
+```
+
+Leave `.env` empty for now. With it empty, the app runs in "Local-only mode": file checks on, AI reviews off.
+
+### 2. Start the app
+
+Choose one.
+
+**With Docker** (Docker Desktop, or Docker Engine with Compose v2; no Node needed):
+
+```sh
+docker compose up --build -d
+```
+
+**With Node** (Node 22 or newer; no Docker needed):
+
+```sh
+npm ci
+node --env-file=.env server.mjs
+```
+
+Open **http://localhost:8080**. Click an example such as **Bloated prompt** to see a full saved review, or click **+ New skill** and paste your own `SKILL.md`.
+
+Port 8080 taken? With Docker, change the first `8080` in `compose.yaml` and keep the `127.0.0.1:` prefix. With Node, start it with `PORT=8090 node --env-file=.env server.mjs`.
+
+### 3. Turn on AI reviews with your own n8n workflow
+
+You need an n8n instance (n8n Cloud or self-hosted) and an Anthropic API key.
+
+1. **Import the workflow.** In n8n, create a workflow and choose **Import from File**. Pick `backend/n8n-skill-linter-backend.n8n.json`.
+2. **Connect Claude.** Open the **Claude Sonnet 5.5** node and create an Anthropic credential with your API key.
+3. **Lock the webhook.** Generate a key with `openssl rand -hex 32`. Open the **Lint Skill Webhook** node, keep **Authentication** on **Header Auth**, and create a credential with name `X-Skill-Linter-Key` and your key as its value.
+4. **Change the path.** Replace `lint-skill` in the webhook path with something hard to guess.
+5. **Stop n8n storing skills (optional).** In **Workflow settings**, set every "Save execution" option to not save.
+6. **Publish** the workflow and copy the webhook's **Production URL**.
+7. **Fill in `docker/.env`:**
+
+   ```sh
+   N8N_WEBHOOK_URL=<the Production URL>
+   N8N_AUTH_TOKEN=<your key>
+   ```
+
+8. **Restart the app.** With Docker, run `docker compose up -d --force-recreate`. With Node, stop it with Ctrl+C and start it again.
+
+The page should now say AI grading is available, and **Run AI review** should work. To check that the webhook is locked, send a `POST` to it without the header: it must return 403.
+
+If n8n runs on the same machine, use `http://localhost:5678/webhook/...` with Node. Inside Docker, `localhost` means the container itself, so use `http://host.docker.internal:5678/webhook/...` instead.
+
+### Stop it
+
+With Docker, run `docker compose down`. With Node, press Ctrl+C.
+
+### Keep it local
+
+The server only listens on `127.0.0.1`, so other devices on your network can't reach it. Don't change it to `0.0.0.0` or put it behind a tunnel: it has no rate limiting. Never commit `docker/.env`, because it holds your webhook URL and key. `.gitignore` already excludes it.
 
 ## Why it exists
 
@@ -227,7 +293,6 @@ Colour is never the only signal: every state also has a word and a symbol.
 | Part | Where | Cost |
 | --- | --- | --- |
 | Web page (`docker/public/`) | Cloudflare Pages static assets | Free |
-| `/api/status`, `/api/grade` (`functions/api/`) | Cloudflare Pages Functions (Workers runtime) | Free up to 100,000 requests a day |
 | Webhook URL and key | Cloudflare Pages encrypted secrets | Free |
 | Backend workflow | n8n Cloud | Existing n8n plan |
 | Model | Anthropic API, called by n8n | About 3 to 6 cents per AI review |
@@ -271,83 +336,6 @@ Cloudflare uploads only `docker/public/` (set in `wrangler.toml`). Nothing else 
 - It runs as a non-root user on a read-only filesystem, with all capabilities dropped.
 - It serves an allowlist of files and handles one review at a time.
 
-### Limits of the security model
-
-The same-origin checks stop browsers, not scripts. Anyone can call the public `/api/grade` directly, and each call spends model credit. These defences live outside the code:
-
-| Risk | Defence |
-| --- | --- |
-| Scripted abuse of `/api/grade` | Cloudflare rate limiting rule on `POST /api/grade` (needs a custom domain), or Turnstile on the review button |
-| Runaway model spend | Monthly spend limit on the Anthropic key used by n8n |
-| An old webhook URL in circulation | Rotate the webhook path. With Header Auth on, an old URL is useless without the key |
-| A secret committed by accident | `.gitignore` covers `.env`, `.env.*` and `.dev.vars*`. Check `git status` before each commit |
-
-## Run it locally
-
-You can run Ducking Debug on your own machine in about five minutes. File checks and the four examples work straight away. AI reviews need your own n8n workflow, set up in step 3.
-
-### 1. Get the code
-
-```sh
-git clone https://github.com/liamchampton/ducking-debug.git
-cd ducking-debug/docker
-cp .env.example .env
-```
-
-Leave `.env` empty for now. With it empty, the app runs in "Local-only mode": file checks on, AI reviews off.
-
-### 2. Start the app
-
-Choose one.
-
-**With Docker** (Docker Desktop, or Docker Engine with Compose v2; no Node needed):
-
-```sh
-docker compose up --build -d
-```
-
-**With Node** (Node 22 or newer; no Docker needed):
-
-```sh
-npm ci
-node --env-file=.env server.mjs
-```
-
-Open **http://localhost:8080**. Click an example such as **Bloated prompt** to see a full saved review, or click **+ New skill** and paste your own `SKILL.md`.
-
-Port 8080 taken? With Docker, change the first `8080` in `compose.yaml` and keep the `127.0.0.1:` prefix. With Node, start it with `PORT=8090 node --env-file=.env server.mjs`.
-
-### 3. Turn on AI reviews with your own n8n workflow
-
-You need an n8n instance (n8n Cloud or self-hosted) and an Anthropic API key.
-
-1. **Import the workflow.** In n8n, create a workflow and choose **Import from File**. Pick `backend/n8n-skill-linter-backend.n8n.json`.
-2. **Connect Claude.** Open the **Claude Sonnet 5.5** node and create an Anthropic credential with your API key.
-3. **Lock the webhook.** Generate a key with `openssl rand -hex 32`. Open the **Lint Skill Webhook** node, keep **Authentication** on **Header Auth**, and create a credential with name `X-Skill-Linter-Key` and your key as its value.
-4. **Change the path.** Replace `lint-skill` in the webhook path with something hard to guess.
-5. **Stop n8n storing skills (optional).** In **Workflow settings**, set every "Save execution" option to not save.
-6. **Publish** the workflow and copy the webhook's **Production URL**.
-7. **Fill in `docker/.env`:**
-
-   ```sh
-   N8N_WEBHOOK_URL=<the Production URL>
-   N8N_AUTH_TOKEN=<your key>
-   ```
-
-8. **Restart the app.** With Docker, run `docker compose up -d --force-recreate`. With Node, stop it with Ctrl+C and start it again.
-
-The page should now say AI grading is available, and **Run AI review** should work. To check that the webhook is locked, send a `POST` to it without the header: it must return 403.
-
-If n8n runs on the same machine, use `http://localhost:5678/webhook/...` with Node. Inside Docker, `localhost` means the container itself, so use `http://host.docker.internal:5678/webhook/...` instead.
-
-### Stop it
-
-With Docker, run `docker compose down`. With Node, press Ctrl+C.
-
-### Keep it local
-
-The server only listens on `127.0.0.1`, so other devices on your network can't reach it. Don't change it to `0.0.0.0` or put it behind a tunnel: it has no rate limiting. Never commit `docker/.env`, because it holds your webhook URL and key. `.gitignore` already excludes it.
-
 ## Deploy to Cloudflare Pages (optional)
 
 To host your own public copy, finish step 3 above first. Then, from the repository root:
@@ -368,8 +356,6 @@ Check your deployment:
 - `/api/status` on your site returns `{"gradingEnabled":true}`.
 - One AI review completes.
 - The browser's network tab shows only requests to your own site.
-
-Before you share the link, read [Limits of the security model](#limits-of-the-security-model).
 
 To try the Cloudflare Functions locally: `cp .dev.vars.example .dev.vars`, fill it in, then run `npx wrangler pages dev`.
 
