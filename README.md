@@ -283,7 +283,7 @@ You can run Ducking Debug on your own machine in about five minutes. File checks
 ### 1. Get the code
 
 ```sh
-git clone <this repository's URL> ducking-debug
+git clone https://github.com/liamchampton/ducking-debug.git
 cd ducking-debug/docker
 cp .env.example .env
 ```
@@ -416,4 +416,4 @@ The Workers runtime was also tested by hand with `wrangler pages dev` against a 
 
 ## Licensing
 
-The bundled js-yaml keeps its MIT licence in `docker/public/vendor/js-yaml.LICENSE`. No licence has been chosen yet for the application code.
+Ducking Debug is released under the MIT licence; see [`LICENSE`](LICENSE). The bundled js-yaml keeps its own MIT licence in `docker/public/vendor/js-yaml.LICENSE`.

@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as grade from '../../functions/api/grade.js';
 import * as status from '../../functions/api/status.js';
-const origin='https://ducking-debug.pages.dev';
+const origin='https://ducking-debug.example';
 const env={N8N_WEBHOOK_URL:'https://n8n.example/webhook/private-path',N8N_AUTH_TOKEN:'test-secret'};
 const req=(body,headers={},init={})=>new Request(origin+'/api/grade',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json','X-Skill-Linter':'local',...headers},body:typeof body==='string'?body:JSON.stringify(body),...init});
 const post=(body,headers,e=env)=>grade.onRequestPost({request:req(body,headers),env:e});

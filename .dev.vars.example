@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npx wrangler pages dev`. Never commit the copy.
+# Production values are set with `npx wrangler pages secret put <NAME>`.
+N8N_WEBHOOK_URL=
+N8N_AUTH_TOKEN=
