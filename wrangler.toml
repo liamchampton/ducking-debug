@@ -1,0 +1,5 @@
+# Cloudflare Pages project. Only docker/public is uploaded; functions/ becomes the /api routes.
+# Secrets (N8N_WEBHOOK_URL, N8N_AUTH_TOKEN) are NOT set here: use `wrangler pages secret put`.
+name = "ducking-debug"
+pages_build_output_dir = "docker/public"
+compatibility_date = "2026-12-01"

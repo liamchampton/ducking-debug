@@ -1,0 +1,16 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import yaml from 'js-yaml';
+import {preflight,validateResponse,lineDiff} from '../core.js';
+import {presets} from '../presets.js';
+const check=s=>preflight(s,yaml);
+const skill=(d='Use for supplied notes.',b='Read the supplied notes.')=>'---\nname: notes\ndescription: '+d+'\n---\n'+b;
+test('four presets have expected local statuses',()=>assert.deepEqual(presets.map(p=>check(p.content).status),['Passed','Warning','Passed','Blocked']));
+test('missing frontmatter and empty body block',()=>{assert.equal(check('hello').status,'Blocked');assert.equal(check(skill('x','')).status,'Blocked');});
+test('description boundary',()=>{assert.equal(check(skill('x'.repeat(1024))).status,'Passed');assert.equal(check(skill('x'.repeat(1025))).status,'Blocked');});
+test('body boundary',()=>{assert.equal(check(skill('x','x'.repeat(65536))).status,'Passed');assert.equal(check(skill('x','x'.repeat(65537))).status,'Blocked');});
+test('folded YAML, quotes and CRLF',()=>{assert.equal(check('---\r\nname: notes\r\ndescription: >-\r\n  Use for notes\r\n  supplied by a user.\r\n---\r\nRead.').status,'Passed');assert.equal(check(skill('"Use: notes"')).status,'Passed');});
+test('bad YAML, duplicates and nonstring fields block',()=>{for(const s of ['[broken','123','null'])assert.equal(check(skill(s)).status,'Blocked');assert.equal(check(skill().replace('name: notes','name: notes\nname: duplicate')).status,'Blocked');});
+test('script, Unicode and links warn',()=>{for(const s of ['run scripts/a.py','hello\u202e','https://example.com'])assert.equal(check(skill('x',s)).status,'Warning');});
+test('response validates score range and shape',()=>{assert.throws(()=>validateResponse({}));assert.throws(()=>validateResponse({preflightStatus:'Passed',checks:[],scores:{triggerClarity:6}}));assert.equal(validateResponse({preflightStatus:'Blocked',checks:[]}).preflightStatus,'Blocked');});
+test('diff reconstructs both sources without quadratic work',()=>{for(const [a,b] of [['a\nb','a\nc'],['','x'],['a','a'],['a\nx\nz','a\ny\nz']]){const d=lineDiff(a,b);assert.equal(d.filter(x=>x.kind!=='added').map(x=>x.text).join('\n'),a);assert.equal(d.filter(x=>x.kind!=='removed').map(x=>x.text).join('\n'),b);}});
