@@ -3,7 +3,6 @@
 A rubber duck for your `SKILL.md`. Paste an n8n Agent Skill and Ducking Debug checks the file as you type. It then asks an n8n workflow for an AI grade, a list of fixes and a rewritten `SKILL.md`.
 
 **Runs on:** your machine (Docker or Node) or Cloudflare Pages · **Backend:** an n8n workflow with Claude Sonnet 5.5 · [Run it locally](#run-it-locally)
-**Product:** Liam | **Frontend & Docker:** Forge and Pixel | **n8n backend:** Nodesmith
 
 ## Watch the demo
 
