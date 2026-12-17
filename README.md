@@ -5,6 +5,12 @@ A rubber duck for your `SKILL.md`. Paste an n8n Agent Skill and Ducking Debug ch
 **Runs on:** your machine (Docker or Node) or Cloudflare Pages · **Backend:** an n8n workflow with Claude Sonnet 5.5 · [Run it locally](#run-it-locally)
 **Product:** Liam | **Frontend & Docker:** Forge and Pixel | **n8n backend:** Nodesmith
 
+## Watch the demo
+
+[![Ducking Debug demo video on YouTube](https://img.youtube.com/vi/2UObgAZ-Fxg/maxresdefault.jpg)](https://youtu.be/2UObgAZ-Fxg)
+
+Click the image to watch the demo on YouTube.
+
 ![Ducking Debug with the Clean skill example loaded: the editor on the left, a green "Good quality" verdict on the right](docs/screenshots/01-overview.png)
 
 ## Status: what works and what doesn't yet
@@ -409,10 +415,15 @@ The Workers runtime was also tested by hand with `wrangler pages dev` against a 
 
 ## Next steps
 
-- Add a file picker that checks the file is named `SKILL.md`, plus a **Download `SKILL.md`** button. Misnamed files are one of the main upload failures.
-- Move Layer 1 into n8n's own skill import screen.
-- Confirm the v3 grader calibration is in the published workflow.
-- Add Turnstile or a daily cap to `/api/grade`.
+- **Open and save real files.** Add drag-and-drop or a file picker that warns when a file isn't named `SKILL.md`, and a **Download `SKILL.md`** button for the fixed version. Misnamed files are one of the main upload failures.
+- **Show problems in the editor.** Underline the exact line each file check and AI finding points to, with the fix on hover, instead of listing them only in Duck's notes.
+- **Accept fixes one at a time.** Let people accept or reject each change in the diff, instead of copying the whole suggested file.
+- **Grade the fix.** Add a "Review this version" button that sends the suggested `SKILL.md` back through the grader and shows the score change, for example D to A.
+- **Turn workflow candidates into workflows.** Export each `@workflow` candidate as an importable n8n workflow stub, with an Execute Workflow Trigger and the suggested inputs and outputs already in place.
+- **Steadier grades.** Grade at temperature 0, and when two runs disagree, show the lower score with a note, so the same skill gets the same grade.
+- **Review a whole folder.** Accept a GitHub folder or repository and grade every `SKILL.md` in it, with a summary table.
+- **Protect the public site.** Add Turnstile to the review button and a daily request cap in the Pages Function, so the service can't be scripted into spending model credit.
+- **Bring Layer 1 into n8n.** Run the same file checks inside n8n's skill import screen, so broken files are caught before upload.
 
 ## Licensing
 
